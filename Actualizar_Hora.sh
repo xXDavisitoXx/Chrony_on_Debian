@@ -1,45 +1,62 @@
 #!/bin/bash
 
-NTP_SERVER="10.0.0.1"
+# Acepta el servidor por parámetro ($1) o usa 10.0.0.1 por defecto
+NTP_SERVER="${1:-10.0.0.1}"
+
 G='\033[0;32m'
 R='\033[0;31m'
 Y='\033[1;33m'
 NC='\033[0m'
 
-echo -e "${Y}>>> Comprobando cable mediante Ping...${NC}"
-
-# 1. PING (2 intentos rápidos)
-if ! ping -c 2 -i 0.5 -W 1 "$NTP_SERVER" > /dev/null 2>&1; then
-    echo -e "${R}✗ ERROR: Sin conexión física. Revisa el cable. Abortando ejecucion...${NC}"
+# 1. COMPROBAR PRIVILEGIOS
+if [[ $EUID -ne 0 ]]; then
+    echo -e "${R}✗ ERROR: Este script debe ejecutarse como root.${NC}"
     exit 1
 fi
 
-echo -e "${G}✓ Enlace detectado. Se procede a intentar sincronizar de la fuente...${NC}"
+# 2. COMPROBAR SERVICIO CHRONYD
+if ! systemctl is-active --quiet chronyd && ! pgrep -x "chronyd" > /dev/null; then
+    echo -e "${R}✗ ERROR: El demonio chronyd no está corriendo.${NC}"
+    exit 1
+fi
 
-# 2. FORZAR ACTUALIZACIÓN DE FUENTE
-echo -e "Intentado sincronizar a traves de una rafaga Chrony..."
-chronyc burst 4/4 > /dev/null
+echo -e "${Y}>>> Comprobando ruta hacia $NTP_SERVER...${NC}"
 
-# Dejamos 2 segundos de tiempo para que la fuente cambie de '?' a '*'
-echo -e "Dejando 4 segundos de espera para actualizar la fuente"
-chronyc waitsync 4
+# 3. PING (2 intentos rápidos)
+if ! ping -c 2 -i 0.5 -W 1 "$NTP_SERVER" > /dev/null 2>&1; then
+    echo -e "${R}✗ ERROR: Sin conectividad de red con el servidor NTP. Abortando...${NC}"
+    exit 1
+fi
 
-# 3. CAPTURAR VARIACIÓN ANTES DEL SALTO
-VARIACION=$(chronyc -n tracking | grep "Last offset" | awk '{print $4 " " $5}')
+echo -e "${G}✓ Enlace detectado. Verificando fuente...${NC}"
 
-# 4. FORZAR EL SALTO (Makestep)
-chronyc makestep > /dev/null
+# 4. FORZAR ACTUALIZACIÓN DE FUENTE
+echo -e "Intentando sincronizar mediante ráfaga (burst)..."
+# Apunta explícitamente a ese servidor (si falla, cae hacia el burst general)
+chronyc burst 4/4 "$NTP_SERVER" > /dev/null 2>&1 || chronyc burst 4/4 > /dev/null
 
-# 5. VERIFICACIÓN FINAL
+# waitsync N: espera N iteraciones a que se alcance el sincronismo, no N segundos.
+echo -e "Esperando iteraciones de actualización de la fuente..."
+chronyc waitsync 4 > /dev/null 2>&1
+
+# 5. CAPTURAR VARIACIÓN ANTES DEL SALTO
+# Usamos awk adaptado para ser más resiliente
+VARIACION=$(chronyc -n tracking | awk -F': ' '/Last offset/ {print $2}' || echo "Desconocida")
+
+# 6. FORZAR EL SALTO (Makestep)
+chronyc makestep > /dev/null 2>&1
+
+# 7. VERIFICACIÓN FINAL
 LINEA_SOURCE=$(chronyc -n sources | grep "$NTP_SERVER")
 
 echo -e "\n--- RESULTADO ---"
-if [[ $LINEA_SOURCE == *"*"* ]]; then
-    echo -e "Estado: ${G}Sincronizado (*)${NC}"
-    echo -e "Variación realizada: ${Y}$VARIACION${NC}"
-    echo -e "\n${G}✓ Reloj actualizado.${NC}"
+# ^* significa que es la fuente sincronizada principal. (^+ es un backup válido)
+if echo "$LINEA_SOURCE" | grep -q "^\^\*"; then
+    echo -e "Estado:           ${G}Sincronizado (*)${NC}"
+    echo -e "Última variación: ${Y}$VARIACION${NC}"
+    echo -e "\n${G}✓ Reloj actualizado correctamente.${NC}"
 else
-    echo -e "Estado: ${R}Fuente no fiable tras sincronización.${NC}"
-    echo -e "Línea: $LINEA_SOURCE"
+    echo -e "Estado: ${R}Fuente inestable o no principal tras sincronización.${NC}"
+    echo -e "Línea reportada: $LINEA_SOURCE"
     exit 1
 fi
