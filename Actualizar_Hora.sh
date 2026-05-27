@@ -40,7 +40,6 @@ echo -e "Esperando iteraciones de actualización de la fuente..."
 chronyc waitsync 4 > /dev/null 2>&1
 
 # 5. CAPTURAR VARIACIÓN ANTES DEL SALTO
-# Usamos awk adaptado para ser más resiliente
 VARIACION=$(chronyc -n tracking | awk -F': ' '/Last offset/ {print $2}' || echo "Desconocida")
 
 # 6. FORZAR EL SALTO (Makestep)
