@@ -1,5 +1,5 @@
 
 
 <p align="center">
-  <img src="Images/Repository/Ntpdate_Cover.png" alt="Prometheus-Repository-Cover" width="100%">
+  <img src="Images/Repository/Ntpdate-Cover.png" alt="Ntpdate-Cover" width="100%">
 </p>
