@@ -3,3 +3,67 @@
 <p align="center">
   <img src="Images/Repository/Ntpdate-Cover.png" alt="Ntpdate-Cover" width="100%">
 </p>
+
+ ```bash
+#!/bin/bash
+
+# Acepta el servidor por parámetro ($1) o usa 10.0.0.1 por defecto
+NTP_SERVER="${1:-10.0.0.1}"
+
+G='\033[0;32m'
+R='\033[0;31m'
+Y='\033[1;33m'
+NC='\033[0m'
+
+# 1. COMPROBAR PRIVILEGIOS
+if [[ $EUID -ne 0 ]]; then
+    echo -e "${R}✗ ERROR: Este script debe ejecutarse como root.${NC}"
+    exit 1
+fi
+
+# 2. COMPROBAR SERVICIO CHRONYD
+if ! systemctl is-active --quiet chronyd && ! pgrep -x "chronyd" > /dev/null; then
+    echo -e "${R}✗ ERROR: El demonio chronyd no está corriendo.${NC}"
+    exit 1
+fi
+
+echo -e "${Y}>>> Comprobando ruta hacia $NTP_SERVER...${NC}"
+
+# 3. PING (2 intentos rápidos)
+if ! ping -c 2 -i 0.5 -W 1 "$NTP_SERVER" > /dev/null 2>&1; then
+    echo -e "${R}✗ ERROR: Sin conectividad de red con el servidor NTP. Abortando...${NC}"
+    exit 1
+fi
+
+echo -e "${G}✓ Enlace detectado. Verificando fuente...${NC}"
+
+# 4. FORZAR ACTUALIZACIÓN DE FUENTE
+echo -e "Intentando sincronizar mediante ráfaga (burst)..."
+# Apunta explícitamente a ese servidor (si falla, cae hacia el burst general)
+chronyc burst 4/4 "$NTP_SERVER" > /dev/null 2>&1 || chronyc burst 4/4 > /dev/null
+
+# waitsync N: espera N iteraciones a que se alcance el sincronismo, no N segundos.
+echo -e "Esperando iteraciones de actualización de la fuente..."
+chronyc waitsync 4 > /dev/null 2>&1
+
+# 5. CAPTURAR VARIACIÓN ANTES DEL SALTO
+VARIACION=$(chronyc -n tracking | awk -F': ' '/Last offset/ {print $2}' || echo "Desconocida")
+
+# 6. FORZAR EL SALTO (Makestep)
+chronyc makestep > /dev/null 2>&1
+
+# 7. VERIFICACIÓN FINAL
+LINEA_SOURCE=$(chronyc -n sources | grep "$NTP_SERVER")
+
+echo -e "\n--- RESULTADO ---"
+# ^* significa que es la fuente sincronizada principal. (^+ es un backup válido)
+if echo "$LINEA_SOURCE" | grep -q "^\^\*"; then
+    echo -e "Estado:           ${G}Sincronizado (*)${NC}"
+    echo -e "Última variación: ${Y}$VARIACION${NC}"
+    echo -e "\n${G}✓ Reloj actualizado correctamente.${NC}"
+else
+    echo -e "Estado: ${R}Fuente inestable o no principal tras sincronización.${NC}"
+    echo -e "Línea reportada: $LINEA_SOURCE"
+    exit 1
+fi
+   ```
