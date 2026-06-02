@@ -176,10 +176,7 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 ^+ ip213-165-71-32.pbiaas.c>     2   8   377   190  -3646us[-3646us] +/-   60ms
 ```
 
- ```bash
 You can use this script to force update time:
-```
-
 ```bash
 #!/bin/bash
 
