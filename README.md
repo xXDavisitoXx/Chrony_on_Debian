@@ -92,8 +92,89 @@ confdir /etc/chrony/conf.d
 ```
 
 ### Client:
+Refresh APT: 
+```bash
+sudo apt update
+```
 
+Install Chrony:
+```bash
+sudo apt install chrony
+```
+
+Start the service:
+```bash
+sudo systemctl start chrony
+```
+
+Check the service:
+```bash
+sudo systemctl status chrony
+```
+
+Enable the service:
+```bash
+sudo systemctl enable chrony
+```
+
+Configure client: 
  ```bash
+nano /etc/chrony/chrony.conf
+```
+If you don't want to use or cannot use the Debian NTP, you can comment out the line "pool 2.debian.pool.ntp.org iburst" and add your own below it
+ ```bash
+# Welcome to the chrony configuration file. See chrony.conf(5) for more
+# information about usable directives.
+
+# Use Debian vendor zone.
+#pool 2.debian.pool.ntp.org iburst
+# YOU CAN USE IP OR DNS:
+server 192.168.1.100
+```
+
+Restart the service to apply:
+```bash
+sudo systemctl resstart chrony
+```
+
+Check time sources:
+```bash
+chronyc  -n sources
+```
+
+```bash
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^+ 94.143.139.219                2   9   377    48    -11ms[  -11ms] +/-   41ms
+^* 162.159.200.1                 3   8   377   113  +1455us[+2848us] +/-   29ms
+^+ 195.20.235.143                2   8   377   168  +3651us[+5033us] +/-   39ms
+^+ 213.165.71.32                 2   8   377   246    +11ms[  +13ms] +/-   67ms
+```
+
+```bash
+chronyc sources -v
+```
+
+```bash
+  .-- Source mode  '^' = server, '=' = peer, '#' = local clock.
+ / .- Source state '*' = current best, '+' = combined, '-' = not combined,
+| /             'x' = may be in error, '~' = too variable, '?' = unusable.
+||                                                 .- xxxx [ yyyy ] +/- zzzz
+||      Reachability register (octal) -.           |  xxxx = adjusted offset,
+||      Log2(Polling interval) --.      |          |  yyyy = measured offset,
+||                                \     |          |  zzzz = estimated error.
+||                                 |    |           \
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^+ time3.sebhosting.de           2   9   377   249    -11ms[  -11ms] +/-   41ms
+^* time.cloudflare.com           3   8   377   314  +1455us[+2848us] +/-   29ms
+^+ ip195-20-235-143.pbiaas.>     2   9   377   113  -9841us[-9841us] +/-   50ms
+^+ ip213-165-71-32.pbiaas.c>     2   8   377   190  -3646us[-3646us] +/-   60ms
+```
+
+
+You can use this script to force update time:
+```bash
 #!/bin/bash
 
 # Acepta el servidor por parámetro ($1) o usa 10.0.0.1 por defecto
