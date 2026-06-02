@@ -123,7 +123,9 @@ nano /etc/chrony/chrony.conf
 ```
 
 You can force update time:
+ ```bash
 sudo chronyd -q 'server pool.ntp.org iburst'
+```
 
 If you don't want to use or cannot use the Debian NTP, you can comment out the line "pool 2.debian.pool.ntp.org iburst" and add your own below it
  ```bash
