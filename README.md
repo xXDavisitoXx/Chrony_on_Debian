@@ -35,13 +35,16 @@ Configure Server:
  ```bash
 nano /etc/chrony/chrony.conf
 ```
-
+If you don't want to use or cannot use the Debian NTP, you can comment out the line "pool 2.debian.pool.ntp.org iburst" and add your own below it
  ```bash
 # Welcome to the chrony configuration file. See chrony.conf(5) for more
 # information about usable directives.
 
 # Use Debian vendor zone.
-pool 2.debian.pool.ntp.org iburst
+#pool 2.debian.pool.ntp.org iburst
+# YOU CAN USE IP OR DNS:
+server 192.168.1.100
+server pool.ntp.org
 
 # Use time sources from DHCP.
 sourcedir /run/chrony-dhcp
