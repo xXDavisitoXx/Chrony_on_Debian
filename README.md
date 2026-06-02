@@ -10,10 +10,14 @@ Refresh APT:
 sudo apt update
 ```
 
+Install Chrony:
  ```bash
 sudo apt install chrony
 ```
-
+Configure Server:
+ ```bash
+nano /etc/chrony/chrony.conf
+```
 
  ```bash
 #!/bin/bash
