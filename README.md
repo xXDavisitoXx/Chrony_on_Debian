@@ -1,6 +1,6 @@
-<p align="center">
-# Chrony NTP Server & Client
-</p>
+<h1 align="center">
+Chrony NTP Server & Client
+</h1>
 
 <p align="center">
   <img src="Images/Repository/Ntpdate-Cover.png" alt="Ntpdate-Cover" width="100%">
