@@ -121,6 +121,10 @@ Configure client:
  ```bash
 nano /etc/chrony/chrony.conf
 ```
+
+You can force update time:
+sudo chronyd -q 'server pool.ntp.org iburst'
+
 If you don't want to use or cannot use the Debian NTP, you can comment out the line "pool 2.debian.pool.ntp.org iburst" and add your own below it
  ```bash
 # Welcome to the chrony configuration file. See chrony.conf(5) for more
@@ -172,8 +176,10 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 ^+ ip213-165-71-32.pbiaas.c>     2   8   377   190  -3646us[-3646us] +/-   60ms
 ```
 
-
+ ```bash
 You can use this script to force update time:
+```
+
 ```bash
 #!/bin/bash
 
