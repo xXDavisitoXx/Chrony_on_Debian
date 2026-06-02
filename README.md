@@ -4,6 +4,17 @@
   <img src="Images/Repository/Ntpdate-Cover.png" alt="Ntpdate-Cover" width="100%">
 </p>
 
+
+Refresh APT: 
+ ```bash
+sudo apt update
+```
+
+ ```bash
+sudo apt install chrony
+```
+
+
  ```bash
 #!/bin/bash
 
